@@ -28,6 +28,19 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
     const char* diff_name[3]={"EASY","NORMAL","HARD"};
     int sel=0;   // 현재 선택된 메뉴 번호,처음은 0(첫번쨰)
     snake_clear_screen();//들어로면 화면을 한번 지우기
+    snake_set_color(9);
+    for(int x=19;x<=60;x++){
+        snake_gotoxy(x,7);
+        printf("=");
+        snake_gotoxy(x,19);
+        printf("=");
+    }//좌우 칸 그리기
+    for(int y=8;y<19;y++){
+        snake_gotoxy(19,y);
+        printf("|");
+        snake_gotoxy(60,y);
+        printf("|");
+    }//상하 칸 그리기
     while(1){
         snake_set_color(11);
         snake_gotoxy(33,8);
@@ -39,7 +52,7 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
         snake_set_color(sel==0?14:7);
         snake_gotoxy(32,13);
         printf(sel==0?">>":"  ");
-        snake_gotoxy(35,13);
+        snake_gotoxy(22,13);
         printf("게임 시작");
         snake_set_color(sel==1?14:7);
         snake_gotoxy(20,15);
@@ -59,7 +72,7 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
         snake_set_color(sel==2?14:7);
         snake_gotoxy(32,17);
         printf(sel==2?">>":"  ");
-        snake_gotoxy(35,17);
+        snake_gotoxy(22,17);
         printf("종료");
         int key=_getch();
         if(key==224){
