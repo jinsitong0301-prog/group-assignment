@@ -155,13 +155,17 @@ static int sn_play(Difficulty diff) {
     // 게임 종료 화면
     int cy = SN_OY + SN_H / 2;// 화면 중앙 y 좌표
     snake_set_color(9);
-    for (int x = 30; x <= 43; x++) {
-        sn_put(x, cy+7, "##");
-        sn_put(x, cy-2, "##");
+    for (int x = 30; x <= 50; x++) {
+        snake_gotoxy(x, cy+7);
+        printf("=");
+        snake_gotoxy(x, cy-2);
+        printf("=");
     }//좌우 칸 그리기
-      for (int y = cy-2; y < cy+8; y++) {
-        sn_put(30, y, "##");
-        sn_put(43, y, "##");
+      for (int y = cy-1; y < cy+7; y++) {
+        snake_gotoxy(30, y);
+        printf("|");
+        snake_gotoxy(50, y);
+        printf("|");
     }//상하 칸 그리기
 
     snake_set_color(win ? 14 : 12);// 승리: 노란색, 패배: 빨간색
