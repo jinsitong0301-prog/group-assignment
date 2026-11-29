@@ -162,17 +162,17 @@ static int sn_play(Difficulty diff) {
     printf(" SCORE: %d ", sn_score);
 
     int sel2=0;   // 현재 선택된 메뉴 번호, 처음은 0(첫번째)
-    
+
     while (_kbhit()) _getch();     // 게임 중에 눌러 둔 키 버리기
     Sleep(300);
     while (_kbhit()) _getch();   // 게임 종료 후 바로 키를 누르면 메뉴로 안 넘어가고 다시 시작되는 문제 방지
 
     while(1) {
         snake_set_color(sel2==0?14:7);
-        snake_gotoxy(28, cy + 3);
+        snake_gotoxy(38, cy + 3);
         printf("ENTER");
         snake_set_color(sel2==1?14:7);
-        snake_gotoxy(28, cy + 5);
+        snake_gotoxy(38, cy + 5);
         printf("exit");
       int key = _getch();
       if (key == 224){
