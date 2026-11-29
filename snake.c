@@ -104,7 +104,7 @@ static int sn_pause(void) {
         snake_gotoxy(25, y); printf("%31s", "");
         snake_gotoxy(56, y); printf("|");
     }
-    
+
     snake_set_color(14);
     snake_gotoxy(37, cy);
     printf("PAUSED");
@@ -176,6 +176,11 @@ static int sn_play(Difficulty diff) {
             else if (key == 's' || key == 'S') next = SN_DOWN;
             else if (key == 'a' || key == 'A') next = SN_LEFT;
             else if (key == 'd' || key == 'D') next = SN_RIGHT;
+            else if (key == ' ') {                   // 스페이스: 일시정지
+                if (!sn_pause()) return 0;           // EXIT 선택 → 메인 메뉴로
+                sn_redraw_all();                     // 화면 복원
+                while (_kbhit()) _getch();           // 일시정지 중 눌린 키 버리기
+            }
             else if (key == 27) return 0;            // ESC
         }
         if (((int)dir ^ 1) == (int)next) next = dir; // 정반대 방향(U↔D, L↔R)은 무시
