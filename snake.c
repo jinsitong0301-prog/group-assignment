@@ -11,6 +11,22 @@
 #define SN_OX  10              // 화면 x 시작 위치
 #define SN_OY  4               // 화면 y 시작 위치
 #define SN_MAX (SN_W * SN_H)   // 뱀 제일 큰 길이
+#define SN_BEST_FILE "snake_best.dat"
+static int sn_best = 0;                       // 최고 점수
+
+static void sn_load_best(void) {
+    FILE *fp = fopen(SN_BEST_FILE, "r");
+    if (fp == NULL) { sn_best = 0; return; }  // 파일이 없으면 0점
+    if (fscanf(fp, "%d", &sn_best) != 1) sn_best = 0;
+    fclose(fp);
+}
+
+static void sn_save_best(void) {
+    FILE *fp = fopen(SN_BEST_FILE, "w");
+    if (fp == NULL) return;                   // 저장 실패해도 게임은 계속
+    fprintf(fp, "%d", sn_best);
+    fclose(fp);
+}
 
 typedef enum { SN_UP, SN_DOWN, SN_LEFT, SN_RIGHT } SnDir;// 뱀 이동 방향
 
@@ -151,6 +167,12 @@ static int sn_play(Difficulty diff) {
 
         Sleep(delay[diff]);// 난이도에 따라 잠시 대기
     }
+    int new_record = 0;
+    if (sn_score > sn_best) {
+        sn_best = sn_score;
+        sn_save_best();
+        new_record = 1;
+    }
 
     // 게임 종료 화면
     int cy = SN_OY + SN_H / 2;// 화면 중앙 y 좌표
@@ -207,6 +229,7 @@ void snake(void)
     snake_screen_console();
     srand((unsigned)time(NULL));// 난수 초기화
 
-    if (snake_show_main_menu(&diff) != SNAKE_START) return;
+    if (snake_show_main_menu(&diff,sn_best) != SNAKE_START) return;
     while (sn_play(diff)) { }      // 1이 반환되는 동안 다시 시작
+    
 }
