@@ -170,10 +170,10 @@ static int sn_play(Difficulty diff) {
     while(1) {
         snake_set_color(sel2==0?14:7);
         snake_gotoxy(38, cy + 3);
-        printf("ENTER");
+        printf(sel2==0?"[ENTER]":"ENTER");
         snake_set_color(sel2==1?14:7);
         snake_gotoxy(38, cy + 5);
-        printf("exit");
+        printf(sel2==1?"[exit]":"exit");
       int key = _getch();
       if (key == 224){
         key = _getch();
