@@ -90,6 +90,37 @@ static void sn_redraw_all(void) {
     sn_put(sn_food_x, sn_food_y, "()");                                // 먹이
     sn_draw_score();
 }
+static int sn_pause(void) {
+    int cy = SN_OY + SN_H / 2;
+    int sel = 0;                                   // 0=CONTINUE, 1=EXIT
+
+    snake_set_color(14);
+    snake_gotoxy(37, cy);
+    printf("PAUSED");
+    snake_set_color(8);
+    snake_gotoxy(31, cy + 3);
+    printf("LEFT/RIGHT: select");
+
+    while (1) {
+        snake_set_color(sel == 0 ? 14 : 7);
+        snake_gotoxy(27, cy + 2);
+        printf(sel == 0 ? "[ CONTINUE ]" : "  CONTINUE  ");
+        snake_set_color(sel == 1 ? 14 : 7);
+        snake_gotoxy(42, cy + 2);
+        printf(sel == 1 ? "[   EXIT   ]" : "    EXIT    ");
+
+        int key = _getch();
+        if (key == 224 || key == 0) {
+            key = _getch();
+            if (key == 75) sel = 0;                // ←
+            else if (key == 77) sel = 1;           // →
+        }
+        else if (key == 'a' || key == 'A') sel = 0;
+        else if (key == 'd' || key == 'D') sel = 1;
+        else if (key == ' ') return 1;             // 스페이스를 다시 누르면 계속
+        else if (key == 13) return (sel == 0);     // Enter
+    }
+}
 // 한 판 진행. 1 반환: 다시 시작, 0 반환: 메인 메뉴로
 static int sn_play(Difficulty diff) {
     static const int delay[3] = { 150, 100, 60 };   // EASY, NORMAL, HARD 속도(ms)
