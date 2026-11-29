@@ -24,7 +24,7 @@ void snake_set_color(int color) {
     //콘솔의 색갈 설정해 줌
 }
 void snake_clear_screen(void) { system("cls"); }
-MenuResult snake_show_main_menu(Difficulty *diff){
+MenuResult snake_show_main_menu(Difficulty *diff, int best){
     const char* diff_name[3]={"EASY","NORMAL","HARD"};
     int sel=0;   // 현재 선택된 메뉴 번호,처음은 0(첫번쨰)
     snake_clear_screen();//들어로면 화면을 한번 지우기
@@ -32,6 +32,9 @@ MenuResult snake_show_main_menu(Difficulty *diff){
         snake_set_color(11);
         snake_gotoxy(33,8);
         printf("SNAKE GAME");
+        snake_set_color(12);
+        snake_gotoxy(32,10);
+        printf("최고 점수: %d", best);
 
         snake_set_color(sel==0?14:7);
         snake_gotoxy(32,13);

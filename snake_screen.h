@@ -9,6 +9,5 @@ void snake_gotoxy(int x, int y);       // 커서 위치 이동
 void snake_set_color(int color);       // 글자 색상 설정
 void snake_clear_screen(void);         // 화면 지우기
 
-MenuResult snake_show_main_menu(Difficulty *diff);  // 메인 화면 출력, 선택 결과와 난이도 반환
-
+MenuResult snake_show_main_menu(Difficulty *diff, int best);  // 메인 화면 출력, 선택 결과와 난이도 반환
 #endif
