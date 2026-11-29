@@ -94,6 +94,17 @@ static int sn_pause(void) {
     int cy = SN_OY + SN_H / 2;
     int sel = 0;                                   // 0=CONTINUE, 1=EXIT
 
+    snake_set_color(9);
+    for (int x = 24; x <= 56; x++) {
+        snake_gotoxy(x, cy - 2); printf("=");
+        snake_gotoxy(x, cy + 4); printf("=");
+    }
+    for (int y = cy - 1; y < cy + 4; y++) {
+        snake_gotoxy(24, y); printf("|");
+        snake_gotoxy(25, y); printf("%31s", "");
+        snake_gotoxy(56, y); printf("|");
+    }
+    
     snake_set_color(14);
     snake_gotoxy(37, cy);
     printf("PAUSED");
