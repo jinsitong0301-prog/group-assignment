@@ -50,7 +50,7 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
         printf("최고 점수: %d", best);
 
         snake_set_color(sel==0?14:7);
-        snake_gotoxy(32,13);
+        snake_gotoxy(20,13);
         printf(sel==0?">>":"  ");
         snake_gotoxy(22,13);
         printf("게임 시작");
@@ -70,7 +70,7 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
         }
 
         snake_set_color(sel==2?14:7);
-        snake_gotoxy(32,17);
+        snake_gotoxy(20,17);
         printf(sel==2?">>":"  ");
         snake_gotoxy(22,17);
         printf("종료");
