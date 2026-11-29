@@ -78,6 +78,18 @@ static int sn_spawn_food(void) {
     return 1;
 }
 
+// 현재 상태 전체를 다시 그림 (일시정지 창을 지울 때 사용)
+static void sn_redraw_all(void) {
+    snake_clear_screen();
+    sn_draw_wall();
+    snake_set_color(2);
+    for (int i = 1; i < sn_len; i++) sn_put(sn_x[i], sn_y[i], "oo");   // 몸
+    snake_set_color(10);
+    sn_put(sn_x[0], sn_y[0], "OO");                                    // 머리
+    snake_set_color(12);
+    sn_put(sn_food_x, sn_food_y, "()");                                // 먹이
+    sn_draw_score();
+}
 // 한 판 진행. 1 반환: 다시 시작, 0 반환: 메인 메뉴로
 static int sn_play(Difficulty diff) {
     static const int delay[3] = { 150, 100, 60 };   // EASY, NORMAL, HARD 속도(ms)

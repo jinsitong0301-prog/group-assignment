@@ -30,12 +30,12 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
     snake_clear_screen();//들어로면 화면을 한번 지우기
     snake_set_color(9);
     for(int x=19;x<=60;x++){
-        snake_gotoxy(x,13);
+        snake_gotoxy(x,15);
         printf("=");
         snake_gotoxy(x,25);
         printf("=");
     }//좌우 칸 그리기
-    for(int y=14;y<25;y++){
+    for(int y=16;y<25;y++){
         snake_gotoxy(19,y);
         printf("|");
         snake_gotoxy(60,y);
@@ -43,7 +43,7 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
     }//상하 칸 그리기
     while(1){
         snake_set_color(11);
-        snake_gotoxy(33,14);
+        snake_gotoxy(33,12);
         printf("SNAKE GAME");
         snake_set_color(12);
         snake_gotoxy(32,16);
