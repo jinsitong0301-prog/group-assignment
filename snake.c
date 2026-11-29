@@ -162,26 +162,29 @@ static int sn_play(Difficulty diff) {
     printf(" SCORE: %d ", sn_score);
 
     int sel2=0;   // 현재 선택된 메뉴 번호, 처음은 0(첫번째)
-    snake_gotoxy(28, cy + 3);
-    snake_set_color(sel2==0?14:7);
-    printf("ENTER");
-    snake_gotoxy(28, cy + 5);
-    snake_set_color(sel2==1?14:7);
-    printf("exit");
-
+    
     while (_kbhit()) _getch();     // 게임 중에 눌러 둔 키 버리기
     Sleep(300);
     while (_kbhit()) _getch();   // 게임 종료 후 바로 키를 누르면 메뉴로 안 넘어가고 다시 시작되는 문제 방지
 
-    int key = _getch();
-    if (key == 224){
+    while(1) {
+        snake_set_color(sel2==0?14:7);
+        snake_gotoxy(28, cy + 3);
+        printf("ENTER");
+        snake_set_color(sel2==1?14:7);
+        snake_gotoxy(28, cy + 5);
+        printf("exit");
+      int key = _getch();
+      if (key == 224){
         key = _getch();
         if (key == 72) sel2=(sel2+2-1)%2;// UP
         if (key == 80) sel2=(sel2+2-1)%2;// DOWN 
-    }
-    else if (key == 13) {
+      }
+      else if (key == 13) {
+        //key == 13은 ENTER키를 의미, sel2가 0이면 다시 시작, 1이면 메인 메뉴로
         if (sel2 == 0) return 1;   // 다시 시작
         else if (sel2 == 1) return 0;   // 메인 메뉴로
+      }
     }
 }
 void snake(void)
