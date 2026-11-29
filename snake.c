@@ -287,6 +287,7 @@ void snake(void)
     Difficulty diff = SNAKE_NORMAL;// 시작 할 때에는 NORMAL
     snake_screen_console();
     srand((unsigned)time(NULL));// 난수 초기화
+    sn_load_best();                // 파일에서 최고 점수 읽기
 
     if (snake_show_main_menu(&diff,sn_best) != SNAKE_START) return;
     while (sn_play(diff)) { }      // 1이 반환되는 동안 다시 시작
