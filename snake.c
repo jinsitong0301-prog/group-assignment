@@ -159,8 +159,7 @@ static int sn_play(Difficulty diff) {
     sn_draw_score();
     snake_set_color(8);
     snake_gotoxy(SN_OX, SN_OY + SN_H + 2);// 게임 조작 안내
-    printf("ARROW/WASD: move   ESC: quit");
-
+    printf("ARROW/WASD: move   SHIFT: speed up   ESC: quit");
     while (1) {
         // 1) 키 입력 (기다리지 않고, 눌린 키만 처리)
         while (_kbhit()) {
@@ -224,7 +223,12 @@ static int sn_play(Difficulty diff) {
             if (!sn_spawn_food()) { win = 1; break; }   // 판이 가득 참 = 승리
         }
 
-        Sleep(delay[diff]);// 난이도에 따라 잠시 대기
+        if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
+        Sleep(delay[diff] / 2);  // Shift를 누르면 속도 2배
+        }
+        else {
+         Sleep(delay[diff]);      // Shift를 놓으면 원래 속도
+        }
     }
     int new_record = 0;
     if (sn_score > sn_best) {
