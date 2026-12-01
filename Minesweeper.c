@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <time.h>
+#include <stdio.h>
 #include "Minesweeper.h"
 
 #define MAX_ROWS 16
@@ -35,14 +36,19 @@ DWORD startTick = 0;
 int elapsedSeconds = 0;
 int timerStarted = 0;
 
+// 최고 기록 변수
+// 0: 초급, 1: 중급, 2: 고급
+int bestTimes[3] = { -1, -1, -1 };
+
 void InitBoard(void);
 void OpenCell(int row, int col);
 void CheckWin(void);
 void ResizeGameWindow(HWND hWnd);
-startTick = 0;
-elapsedSeconds = 0;
-timerStarted = 0;
+void ResetGameTimer(HWND hWnd);
 void StopGameTimer(HWND hWnd);
+void LoadBestRecord(void);
+void SaveBestRecord(void);
+void CheckBestRecord(HWND hWnd);
 
 LRESULT CALLBACK MinesweeperWndProc(
     HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -67,11 +73,84 @@ void StopGameTimer(HWND hWnd)
 {
     if (timerStarted == 1)
     {
-        elapsedSeconds = (int)((GetTickCount() - startTick) / 1000);
+        elapsedSeconds =
+            (int)((GetTickCount() - startTick) / 1000);
 
         KillTimer(hWnd, TIMER_ID);
 
         timerStarted = 0;
+    }
+}
+
+
+// 최고 기록 불러오기
+void LoadBestRecord(void)
+{
+    FILE* fp;
+
+    fp = fopen("record.txt", "r");
+
+    if (fp == NULL)
+        return;
+
+    fscanf(fp, "%d %d %d",
+        &bestTimes[0],
+        &bestTimes[1],
+        &bestTimes[2]);
+
+    fclose(fp);
+}
+
+
+// 최고 기록 저장하기
+void SaveBestRecord(void)
+{
+    FILE* fp;
+
+    fp = fopen("record.txt", "w");
+
+    if (fp == NULL)
+        return;
+
+    fprintf(fp, "%d %d %d",
+        bestTimes[0],
+        bestTimes[1],
+        bestTimes[2]);
+
+    fclose(fp);
+}
+
+
+// 새로운 최고 기록 확인
+void CheckBestRecord(HWND hWnd)
+{
+    int index = -1;
+
+    // 난이도 확인
+    if (rows == 9)
+        index = 0;
+    else if (rows == 16 && cols == 16)
+        index = 1;
+    else if (rows == 16 && cols == 30)
+        index = 2;
+
+    if (index == -1)
+        return;
+
+    // 기존 기록이 없거나 더 빠른 경우
+    if (bestTimes[index] == -1 ||
+        elapsedSeconds < bestTimes[index])
+    {
+        bestTimes[index] = elapsedSeconds;
+
+        SaveBestRecord();
+
+        MessageBoxW(
+            hWnd,
+            L"축하합니다! 새로운 최고 기록입니다!",
+            L"최고 기록 달성",
+            MB_OK | MB_ICONINFORMATION
+        );
     }
 }
 
@@ -550,7 +629,13 @@ LRESULT CALLBACK MinesweeperWndProc(
 
             // 승리 또는 패배 시 시간 정지
             if (gameOver == 1)
+            {
                 StopGameTimer(hWnd);
+
+                // 승리했을 때만 최고 기록 확인
+                if (gameWon == 1)
+                    CheckBestRecord(hWnd);
+            }
 
             InvalidateRect(hWnd, NULL, TRUE);
         }
@@ -595,6 +680,7 @@ LRESULT CALLBACK MinesweeperWndProc(
     case WM_DESTROY:
 
         KillTimer(hWnd, TIMER_ID);
+        timerStarted = 0;
         PostQuitMessage(0);
 
         break;
@@ -622,6 +708,9 @@ void Minesweeper(void)
 
     srand((unsigned int)time(NULL));
 
+    // 최고 기록 불러오기
+    LoadBestRecord();
+
     rows = 0;
     cols = 0;
     mineCount = 0;
@@ -630,7 +719,10 @@ void Minesweeper(void)
     gameOver = 0;
     gameWon = 0;
 
-    ResetGameTimer(NULL);
+    // 시간 초기화
+    startTick = 0;
+    elapsedSeconds = 0;
+    timerStarted = 0;
 
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = MinesweeperWndProc;
