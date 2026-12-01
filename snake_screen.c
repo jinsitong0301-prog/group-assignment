@@ -29,14 +29,14 @@ MenuResult snake_show_main_menu(Difficulty *diff, int best){
     int sel=0;   // 현재 선택된 메뉴 번호,처음은 0(첫번쨰)
     snake_clear_screen();//들어로면 화면을 한번 지우기
     snake_set_color(9);
-    for(int x=19;x<=60;x++){
+    for(int x=18;x<=60;x++){
         snake_gotoxy(x,15);
         printf("=");
         snake_gotoxy(x,25);
         printf("=");
     }//좌우 칸 그리기
     for(int y=16;y<25;y++){
-        snake_gotoxy(19,y);
+        snake_gotoxy(18,y);
         printf("|");
         snake_gotoxy(60,y);
         printf("|");
