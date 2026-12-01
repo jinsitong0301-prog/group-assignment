@@ -9,6 +9,7 @@
 
 int opened[SIZE][SIZE] = { 0 };
 int map[SIZE][SIZE] = { 0 };
+int gameOver = 0;
 
 void InitBoard(void);
 LRESULT CALLBACK MinesweeperWndProc(HWND, UINT, WPARAM, LPARAM);
@@ -29,6 +30,8 @@ void InitBoard(void)
             opened[i][j] = 0;
         }
     }
+
+    gameOver = 0;
 
     srand((unsigned int)time(NULL));
 
@@ -83,7 +86,7 @@ LRESULT CALLBACK MinesweeperWndProc(
     HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     int i, j;
-    
+
     switch (message)
     {
     case WM_PAINT:
@@ -96,6 +99,14 @@ LRESULT CALLBACK MinesweeperWndProc(
 
         hdc = BeginPaint(hWnd, &ps);
 
+        // 게임 오버 문구 표시
+        if (gameOver == 1)
+        {
+            SetTextColor(hdc, RGB(200, 0, 0));
+            SetBkMode(hdc, TRANSPARENT);
+            TextOutW(hdc, 50, 15, L"GAME OVER", 9);
+        }
+
         for (i = 0; i < SIZE; i++)
         {
             for (j = 0; j < SIZE; j++)
@@ -105,10 +116,19 @@ LRESULT CALLBACK MinesweeperWndProc(
                 rect.right = 90 + j * 40;
                 rect.bottom = 90 + i * 40;
 
-                if (opened[i][j] == 1)
-                    brush = CreateSolidBrush(RGB(180, 180, 180));
+                // 열린 칸 또는 게임 오버 후 지뢰 표시
+                if (opened[i][j] == 1 ||
+                    (gameOver == 1 && map[i][j] == -1))
+                {
+                    if (map[i][j] == -1)
+                        brush = CreateSolidBrush(RGB(255, 100, 100));
+                    else
+                        brush = CreateSolidBrush(RGB(180, 180, 180));
+                }
                 else
+                {
                     brush = CreateSolidBrush(RGB(240, 240, 240));
+                }
 
                 FillRect(hdc, &rect, brush);
                 DeleteObject(brush);
@@ -119,7 +139,9 @@ LRESULT CALLBACK MinesweeperWndProc(
                     (HBRUSH)GetStockObject(BLACK_BRUSH)
                 );
 
-                if (opened[i][j] == 1)
+                // 열린 칸의 내용 표시
+                if (opened[i][j] == 1 ||
+                    (gameOver == 1 && map[i][j] == -1))
                 {
                     if (map[i][j] == -1)
                     {
@@ -154,6 +176,10 @@ LRESULT CALLBACK MinesweeperWndProc(
         int x, y;
         int row, col;
 
+        // 게임 오버 상태에서는 클릭 무시
+        if (gameOver == 1)
+            break;
+
         x = LOWORD(lParam);
         y = HIWORD(lParam);
 
@@ -164,6 +190,12 @@ LRESULT CALLBACK MinesweeperWndProc(
             row = (y - 50) / 40;
 
             opened[row][col] = 1;
+
+            // 지뢰를 클릭하면 게임 오버
+            if (map[row][col] == -1)
+            {
+                gameOver = 1;
+            }
 
             InvalidateRect(hWnd, NULL, TRUE);
         }
