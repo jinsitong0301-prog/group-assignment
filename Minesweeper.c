@@ -9,11 +9,19 @@
 
 int opened[SIZE][SIZE] = { 0 };
 int map[SIZE][SIZE] = { 0 };
+int flag[SIZE][SIZE] = { 0 };
+
 int gameOver = 0;
+int gameWon = 0;
 
 void InitBoard(void);
+void OpenCell(int row, int col);
+void CheckWin(void);
+
 LRESULT CALLBACK MinesweeperWndProc(HWND, UINT, WPARAM, LPARAM);
 
+
+// 게임판 초기화 및 지뢰 배치
 void InitBoard(void)
 {
     int i, j;
@@ -21,17 +29,18 @@ void InitBoard(void)
     int nr, nc;
     int count;
 
-    // 게임판 초기화
     for (i = 0; i < SIZE; i++)
     {
         for (j = 0; j < SIZE; j++)
         {
             map[i][j] = 0;
             opened[i][j] = 0;
+            flag[i][j] = 0;
         }
     }
 
     gameOver = 0;
+    gameWon = 0;
 
     srand((unsigned int)time(NULL));
 
@@ -81,6 +90,84 @@ void InitBoard(void)
     }
 }
 
+
+// 빈칸 자동 열기 및 일반 칸 열기
+void OpenCell(int row, int col)
+{
+    int r, c;
+    int nr, nc;
+
+    // 범위를 벗어나면 종료
+    if (row < 0 || row >= SIZE ||
+        col < 0 || col >= SIZE)
+        return;
+
+    // 이미 열린 칸이거나 깃발이 있는 칸이면 종료
+    if (opened[row][col] == 1 || flag[row][col] == 1)
+        return;
+
+    // 지뢰를 클릭하면 게임 오버
+    if (map[row][col] == -1)
+    {
+        opened[row][col] = 1;
+        gameOver = 1;
+        gameWon = 0;
+        return;
+    }
+
+    // 안전한 칸 열기
+    opened[row][col] = 1;
+
+    // 주변에 지뢰가 없는 경우 자동으로 주변 칸 열기
+    if (map[row][col] == 0)
+    {
+        for (r = -1; r <= 1; r++)
+        {
+            for (c = -1; c <= 1; c++)
+            {
+                if (r == 0 && c == 0)
+                    continue;
+
+                nr = row + r;
+                nc = col + c;
+
+                if (nr >= 0 && nr < SIZE &&
+                    nc >= 0 && nc < SIZE)
+                {
+                    OpenCell(nr, nc);
+                }
+            }
+        }
+    }
+}
+
+
+// 승리 판정
+void CheckWin(void)
+{
+    int i, j;
+    int openedCount = 0;
+
+    for (i = 0; i < SIZE; i++)
+    {
+        for (j = 0; j < SIZE; j++)
+        {
+            if (opened[i][j] == 1 && map[i][j] != -1)
+            {
+                openedCount++;
+            }
+        }
+    }
+
+    // 지뢰가 아닌 모든 칸을 열었다면 승리
+    if (openedCount == SIZE * SIZE - MINE_COUNT)
+    {
+        gameOver = 1;
+        gameWon = 1;
+    }
+}
+
+
 // 게임 화면 처리
 LRESULT CALLBACK MinesweeperWndProc(
     HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
@@ -99,12 +186,21 @@ LRESULT CALLBACK MinesweeperWndProc(
 
         hdc = BeginPaint(hWnd, &ps);
 
-        // 게임 오버 문구 표시
+        // 게임 결과 표시
+        SetBkMode(hdc, TRANSPARENT);
+
         if (gameOver == 1)
         {
-            SetTextColor(hdc, RGB(200, 0, 0));
-            SetBkMode(hdc, TRANSPARENT);
-            TextOutW(hdc, 50, 15, L"GAME OVER", 9);
+            if (gameWon == 1)
+            {
+                SetTextColor(hdc, RGB(0, 150, 0));
+                TextOutW(hdc, 50, 15, L"GAME CLEAR!", 11);
+            }
+            else
+            {
+                SetTextColor(hdc, RGB(200, 0, 0));
+                TextOutW(hdc, 50, 15, L"GAME OVER", 9);
+            }
         }
 
         for (i = 0; i < SIZE; i++)
@@ -116,9 +212,9 @@ LRESULT CALLBACK MinesweeperWndProc(
                 rect.right = 90 + j * 40;
                 rect.bottom = 90 + i * 40;
 
-                // 열린 칸 또는 게임 오버 후 지뢰 표시
+                // 칸 색상 설정
                 if (opened[i][j] == 1 ||
-                    (gameOver == 1 && map[i][j] == -1))
+                    (gameOver == 1 && gameWon == 0 && map[i][j] == -1))
                 {
                     if (map[i][j] == -1)
                         brush = CreateSolidBrush(RGB(255, 100, 100));
@@ -139,21 +235,20 @@ LRESULT CALLBACK MinesweeperWndProc(
                     (HBRUSH)GetStockObject(BLACK_BRUSH)
                 );
 
-                // 열린 칸의 내용 표시
+                // 열린 칸 내용 표시
                 if (opened[i][j] == 1 ||
-                    (gameOver == 1 && map[i][j] == -1))
+                    (gameOver == 1 && gameWon == 0 && map[i][j] == -1))
                 {
                     if (map[i][j] == -1)
                     {
                         lstrcpyW(text, L"*");
+                        SetTextColor(hdc, RGB(200, 0, 0));
                     }
                     else
                     {
                         wsprintfW(text, L"%d", map[i][j]);
+                        SetTextColor(hdc, RGB(0, 0, 200));
                     }
-
-                    SetBkMode(hdc, TRANSPARENT);
-                    SetTextColor(hdc, RGB(0, 0, 200));
 
                     TextOutW(
                         hdc,
@@ -163,6 +258,19 @@ LRESULT CALLBACK MinesweeperWndProc(
                         lstrlenW(text)
                     );
                 }
+                // 깃발 표시
+                else if (flag[i][j] == 1)
+                {
+                    SetTextColor(hdc, RGB(200, 0, 0));
+
+                    TextOutW(
+                        hdc,
+                        62 + j * 40,
+                        60 + i * 40,
+                        L"F",
+                        1
+                    );
+                }
             }
         }
 
@@ -170,13 +278,13 @@ LRESULT CALLBACK MinesweeperWndProc(
     }
     break;
 
-    // 마우스 왼쪽 버튼 클릭
+
+    // 마우스 왼쪽 버튼: 칸 열기
     case WM_LBUTTONDOWN:
     {
         int x, y;
         int row, col;
 
-        // 게임 오버 상태에서는 클릭 무시
         if (gameOver == 1)
             break;
 
@@ -189,18 +297,51 @@ LRESULT CALLBACK MinesweeperWndProc(
             col = (x - 50) / 40;
             row = (y - 50) / 40;
 
-            opened[row][col] = 1;
+            OpenCell(row, col);
 
-            // 지뢰를 클릭하면 게임 오버
-            if (map[row][col] == -1)
+            // 지뢰를 클릭하지 않았다면 승리 확인
+            if (gameOver == 0)
+                CheckWin();
+
+            InvalidateRect(hWnd, NULL, TRUE);
+        }
+    }
+    break;
+
+
+    // 마우스 오른쪽 버튼: 깃발 표시
+    case WM_RBUTTONDOWN:
+    {
+        int x, y;
+        int row, col;
+
+        if (gameOver == 1)
+            break;
+
+        x = LOWORD(lParam);
+        y = HIWORD(lParam);
+
+        if (x >= 50 && x < 370 &&
+            y >= 50 && y < 370)
+        {
+            col = (x - 50) / 40;
+            row = (y - 50) / 40;
+
+            // 열린 칸에는 깃발을 표시할 수 없음
+            if (opened[row][col] == 0)
             {
-                gameOver = 1;
+                // 깃발 표시 및 해제
+                if (flag[row][col] == 0)
+                    flag[row][col] = 1;
+                else
+                    flag[row][col] = 0;
             }
 
             InvalidateRect(hWnd, NULL, TRUE);
         }
     }
     break;
+
 
     case WM_DESTROY:
         PostQuitMessage(0);
@@ -213,6 +354,7 @@ LRESULT CALLBACK MinesweeperWndProc(
     return 0;
 }
 
+
 // 지뢰찾기 게임 실행 함수
 void Minesweeper(void)
 {
@@ -220,6 +362,7 @@ void Minesweeper(void)
     WNDCLASSW wc;
     HWND hWnd;
     MSG msg;
+
     const WCHAR className[] = L"MinesweeperWindow";
 
     hInstance = GetModuleHandleW(NULL);
