@@ -6,6 +6,50 @@
 #include <stdlib.h>
 #include <time.h>
 
+// 최고점수 불러오기 
+static int load_high_score()
+{
+    FILE *fp = fopen("tetris_highscore.txt", "r"); // 파일을 열어 점수를 읽어보기
+
+    if (fp == NULL) // 파일이 존재하는지 확인
+    {
+        fp = fopen("tetris_highscore.txt", "w"); // 파일을 작성
+
+        if (fp == NULL)
+        {
+            return 0;
+        }
+
+        fprintf(fp, "0"); // 초기 점수를 0으로 기록
+        fclose(fp);
+
+        return 0;
+    }
+
+    int high_score = 0; // 데이터가 없는 경우 기본 점수
+
+    fscanf(fp, "%d", &high_score); // 파일에서 점수 읽기
+
+    fclose(fp);
+
+    return high_score;
+}
+
+// 최고점수 저장
+static void save_high_score(int high_score)
+{
+    FILE *fp = fopen("tetris_highscore.txt", "w");
+
+    if (fp == NULL)
+    {
+        return;
+    }
+
+    fprintf(fp, "%d", high_score);
+
+    fclose(fp);
+}
+
 // 충돌 검사 기능
 int can_move_tetris(
     int board[20][10],
@@ -35,7 +79,68 @@ int can_move_tetris(
     return 1;
 }
 
-void generate_piece(int piece[4][4]); // 함수 선언
+// Create a random Tetris blocks (Tetrominoes)
+void generate_piece(int piece[4][4]) {
+    int shapes[7][4][4] = {
+        // I
+        {
+            {1, 1, 1, 1},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0}
+        },
+        // O
+        {
+            {2, 2, 0, 0},
+            {2, 2, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // T
+        {
+            {0, 3, 0, 0},
+            {3, 3, 3, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // S
+        {
+            {0, 4, 4, 0},
+            {4, 4, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // Z
+        {
+            {5, 5, 0, 0},
+            {0, 5, 5, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // J
+        {
+            {0, 0, 6, 0},
+            {6, 6, 6, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // L
+        {
+            {7, 0, 0, 0},
+            {7, 7, 7, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        }
+    };
+
+    int type = rand() % 7;
+
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            piece[y][x] = shapes[type][y][x];
+        }
+    }
+}
 
 // Rotate block clockwise
 void rotate_piece(int current[4][4], int rotated[4][4]) {
@@ -132,7 +237,7 @@ do {
 
     int score = 0;
     int level = 1;
-    int high_score = 0;
+    int high_score = load_high_score(); // 파일에 저장된 최고 점수를 불러옴
 
     // Random Seed
     srand((unsigned int)time(NULL));
@@ -276,73 +381,12 @@ do {
         if (score > high_score) {
             high_score = score;
             new_record = 1;
+
+            save_high_score(high_score); // 새로운 최고 점수를 파일에 저장
         }
 
         restart = show_game_over(score, high_score, new_record);
     }
 } while (restart);    
 }
-}
-
-// Create a random Tetris blocks (Tetrominoes)
-void generate_piece(int piece[4][4]) {
-    int shapes[7][4][4] = {
-        // I
-        {
-            {1, 1, 1, 1},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0}
-        },
-        // O
-        {
-            {2, 2, 0, 0},
-            {2, 2, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // T
-        {
-            {0, 3, 0, 0},
-            {3, 3, 3, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // S
-        {
-            {0, 4, 4, 0},
-            {4, 4, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // Z
-        {
-            {5, 5, 0, 0},
-            {0, 5, 5, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // J
-        {
-            {0, 0, 6, 0},
-            {6, 6, 6, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // L
-        {
-            {7, 0, 0, 0},
-            {7, 7, 7, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        }
-    };
-
-    int type = rand() % 7;
-
-    for (int y = 0; y < 4; y++) {
-        for (int x = 0; x < 4; x++) {
-            piece[y][x] = shapes[type][y][x];
-        }
-    }
 }
