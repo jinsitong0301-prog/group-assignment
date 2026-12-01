@@ -16,6 +16,7 @@
 #define ID_INTERMEDIATE 1002
 #define ID_EXPERT 1003
 #define ID_RESTART 1004
+#define ID_PAUSE 1005
 
 #define TIMER_ID 1
 
@@ -35,6 +36,10 @@ int boardStarted = 0;
 DWORD startTick = 0;
 int elapsedSeconds = 0;
 int timerStarted = 0;
+
+// 일시정지 변수
+int gamePaused = 0;
+DWORD pauseTick = 0;
 
 // 최고 기록 변수
 // 0: 초급, 1: 중급, 2: 고급
@@ -65,6 +70,11 @@ void ResetGameTimer(HWND hWnd)
     startTick = 0;
     elapsedSeconds = 0;
     timerStarted = 0;
+
+    gamePaused = 0;
+    pauseTick = 0;
+
+    SetWindowTextW(GetDlgItem(hWnd, ID_PAUSE), L"일시정지");
 }
 
 
@@ -80,6 +90,10 @@ void StopGameTimer(HWND hWnd)
 
         timerStarted = 0;
     }
+
+    gamePaused = 0;
+
+    SetWindowTextW(GetDlgItem(hWnd, ID_PAUSE), L"일시정지");
 }
 
 
@@ -126,7 +140,6 @@ void CheckBestRecord(HWND hWnd)
 {
     int index = -1;
 
-    // 난이도 확인
     if (rows == 9)
         index = 0;
     else if (rows == 16 && cols == 16)
@@ -137,7 +150,6 @@ void CheckBestRecord(HWND hWnd)
     if (index == -1)
         return;
 
-    // 기존 기록이 없거나 더 빠른 경우
     if (bestTimes[index] == -1 ||
         elapsedSeconds < bestTimes[index])
     {
@@ -176,9 +188,9 @@ void InitBoard(void)
     gameOver = 0;
     gameWon = 0;
 
-    // 지뢰 배치
     count = 0;
 
+    // 지뢰 배치
     while (count < mineCount)
     {
         i = rand() % rows;
@@ -369,6 +381,15 @@ LRESULT CALLBACK MinesweeperWndProc(
             GetModuleHandleW(NULL), NULL
         );
 
+        // 일시정지 버튼
+        CreateWindowW(
+            L"BUTTON", L"일시정지",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            380, 20, 80, 30,
+            hWnd, (HMENU)(INT_PTR)ID_PAUSE,
+            GetModuleHandleW(NULL), NULL
+        );
+
         break;
 
 
@@ -430,12 +451,60 @@ LRESULT CALLBACK MinesweeperWndProc(
             }
         }
 
+        // 일시정지 및 재개
+        else if (LOWORD(wParam) == ID_PAUSE)
+        {
+            if (boardStarted == 1 && gameOver == 0)
+            {
+                if (gamePaused == 0)
+                {
+                    // 일시정지
+                    if (timerStarted == 1)
+                    {
+                        elapsedSeconds =
+                            (int)((GetTickCount() - startTick) / 1000);
+
+                        KillTimer(hWnd, TIMER_ID);
+                    }
+
+                    gamePaused = 1;
+                    pauseTick = GetTickCount();
+
+                    SetWindowTextW(
+                        GetDlgItem(hWnd, ID_PAUSE),
+                        L"계속하기"
+                    );
+                }
+                else
+                {
+                    // 게임 재개
+                    if (timerStarted == 1)
+                    {
+                        startTick += GetTickCount() - pauseTick;
+
+                        SetTimer(hWnd, TIMER_ID, 1000, NULL);
+                    }
+
+                    gamePaused = 0;
+
+                    SetWindowTextW(
+                        GetDlgItem(hWnd, ID_PAUSE),
+                        L"일시정지"
+                    );
+                }
+
+                InvalidateRect(hWnd, NULL, TRUE);
+            }
+        }
+
         break;
 
 
     case WM_TIMER:
 
-        if (wParam == TIMER_ID && timerStarted == 1)
+        if (wParam == TIMER_ID &&
+            timerStarted == 1 &&
+            gamePaused == 0)
         {
             InvalidateRect(hWnd, NULL, TRUE);
         }
@@ -462,7 +531,7 @@ LRESULT CALLBACK MinesweeperWndProc(
         // 시간 표시
         displaySeconds = elapsedSeconds;
 
-        if (timerStarted == 1)
+        if (timerStarted == 1 && gamePaused == 0)
         {
             displaySeconds =
                 (int)((GetTickCount() - startTick) / 1000);
@@ -506,6 +575,11 @@ LRESULT CALLBACK MinesweeperWndProc(
                     SetTextColor(hdc, RGB(200, 0, 0));
                     TextOutW(hdc, 180, 60, L"GAME OVER", 9);
                 }
+            }
+            else if (gamePaused == 1)
+            {
+                SetTextColor(hdc, RGB(0, 0, 200));
+                TextOutW(hdc, 180, 60, L"PAUSED", 6);
             }
 
             // 게임판 출력
@@ -597,7 +671,9 @@ LRESULT CALLBACK MinesweeperWndProc(
         int x, y;
         int row, col;
 
-        if (boardStarted == 0 || gameOver == 1)
+        if (boardStarted == 0 ||
+            gameOver == 1 ||
+            gamePaused == 1)
             break;
 
         x = LOWORD(lParam);
@@ -649,7 +725,9 @@ LRESULT CALLBACK MinesweeperWndProc(
         int x, y;
         int row, col;
 
-        if (boardStarted == 0 || gameOver == 1)
+        if (boardStarted == 0 ||
+            gameOver == 1 ||
+            gamePaused == 1)
             break;
 
         x = LOWORD(lParam);
@@ -681,6 +759,8 @@ LRESULT CALLBACK MinesweeperWndProc(
 
         KillTimer(hWnd, TIMER_ID);
         timerStarted = 0;
+        gamePaused = 0;
+
         PostQuitMessage(0);
 
         break;
@@ -723,6 +803,10 @@ void Minesweeper(void)
     startTick = 0;
     elapsedSeconds = 0;
     timerStarted = 0;
+
+    // 일시정지 초기화
+    gamePaused = 0;
+    pauseTick = 0;
 
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = MinesweeperWndProc;
