@@ -547,6 +547,8 @@ LRESULT CALLBACK MinesweeperWndProc(
         int displaySeconds;
         int minutes;
         int seconds;
+        int flagCount;
+        int remainingMines;
 
         hdc = BeginPaint(hWnd, &ps);
 
@@ -586,6 +588,30 @@ LRESULT CALLBACK MinesweeperWndProc(
         }
         else
         {
+            // 현재 표시된 깃발 개수 계산
+            flagCount = 0;
+
+            for (i = 0; i < rows; i++)
+            {
+                for (j = 0; j < cols; j++)
+                {
+                    if (flag[i][j] == 1)
+                        flagCount++;
+                }
+            }
+
+            // 남은 지뢰 개수 = 전체 지뢰 개수 - 깃발 개수
+            remainingMines = mineCount - flagCount;
+
+            wsprintfW(
+                text,
+                L"남은 지뢰: %d",
+                remainingMines
+            );
+
+            SetTextColor(hdc, RGB(0, 0, 0));
+            TextOutW(hdc, 300, 60, text, lstrlenW(text));
+
             // 게임 결과 표시
             if (gameOver == 1)
             {
