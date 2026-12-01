@@ -6,6 +6,7 @@
 
 #define SIZE 8
 #define MINE_COUNT 10
+#define ID_RESTART 1001
 
 int opened[SIZE][SIZE] = { 0 };
 int map[SIZE][SIZE] = { 0 };
@@ -41,8 +42,6 @@ void InitBoard(void)
 
     gameOver = 0;
     gameWon = 0;
-
-    srand((unsigned int)time(NULL));
 
     // 지뢰 10개 무작위 배치
     count = 0;
@@ -91,18 +90,16 @@ void InitBoard(void)
 }
 
 
-// 빈칸 자동 열기 및 일반 칸 열기
+// 빈칸 자동 열기
 void OpenCell(int row, int col)
 {
     int r, c;
     int nr, nc;
 
-    // 범위를 벗어나면 종료
     if (row < 0 || row >= SIZE ||
         col < 0 || col >= SIZE)
         return;
 
-    // 이미 열린 칸이거나 깃발이 있는 칸이면 종료
     if (opened[row][col] == 1 || flag[row][col] == 1)
         return;
 
@@ -115,10 +112,9 @@ void OpenCell(int row, int col)
         return;
     }
 
-    // 안전한 칸 열기
     opened[row][col] = 1;
 
-    // 주변에 지뢰가 없는 경우 자동으로 주변 칸 열기
+    // 주변에 지뢰가 없는 경우 자동으로 열기
     if (map[row][col] == 0)
     {
         for (r = -1; r <= 1; r++)
@@ -153,13 +149,10 @@ void CheckWin(void)
         for (j = 0; j < SIZE; j++)
         {
             if (opened[i][j] == 1 && map[i][j] != -1)
-            {
                 openedCount++;
-            }
         }
     }
 
-    // 지뢰가 아닌 모든 칸을 열었다면 승리
     if (openedCount == SIZE * SIZE - MINE_COUNT)
     {
         gameOver = 1;
@@ -176,6 +169,24 @@ LRESULT CALLBACK MinesweeperWndProc(
 
     switch (message)
     {
+    case WM_CREATE:
+
+        // 다시 시작 버튼 생성
+        CreateWindowW(
+            L"BUTTON",
+            L"다시 시작",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            50, 390,
+            100, 30,
+            hWnd,
+            (HMENU)(INT_PTR)ID_RESTART,
+            GetModuleHandleW(NULL),
+            NULL
+        );
+
+        break;
+
+
     case WM_PAINT:
     {
         PAINTSTRUCT ps;
@@ -186,9 +197,9 @@ LRESULT CALLBACK MinesweeperWndProc(
 
         hdc = BeginPaint(hWnd, &ps);
 
-        // 게임 결과 표시
         SetBkMode(hdc, TRANSPARENT);
 
+        // 게임 결과 표시
         if (gameOver == 1)
         {
             if (gameWon == 1)
@@ -299,7 +310,6 @@ LRESULT CALLBACK MinesweeperWndProc(
 
             OpenCell(row, col);
 
-            // 지뢰를 클릭하지 않았다면 승리 확인
             if (gameOver == 0)
                 CheckWin();
 
@@ -327,10 +337,8 @@ LRESULT CALLBACK MinesweeperWndProc(
             col = (x - 50) / 40;
             row = (y - 50) / 40;
 
-            // 열린 칸에는 깃발을 표시할 수 없음
             if (opened[row][col] == 0)
             {
-                // 깃발 표시 및 해제
                 if (flag[row][col] == 0)
                     flag[row][col] = 1;
                 else
@@ -341,6 +349,20 @@ LRESULT CALLBACK MinesweeperWndProc(
         }
     }
     break;
+
+
+    // 다시 시작 버튼 클릭
+    case WM_COMMAND:
+
+        if (LOWORD(wParam) == ID_RESTART)
+        {
+            InitBoard();
+
+            // 게임 화면 새로 그리기
+            InvalidateRect(hWnd, NULL, TRUE);
+        }
+
+        break;
 
 
     case WM_DESTROY:
@@ -366,6 +388,9 @@ void Minesweeper(void)
     const WCHAR className[] = L"MinesweeperWindow";
 
     hInstance = GetModuleHandleW(NULL);
+
+    // 난수 초기화
+    srand((unsigned int)time(NULL));
 
     // 게임판 초기화
     InitBoard();
@@ -397,7 +422,7 @@ void Minesweeper(void)
         CW_USEDEFAULT,
         CW_USEDEFAULT,
         430,
-        430,
+        500,
         NULL,
         NULL,
         hInstance,
@@ -417,3 +442,4 @@ void Minesweeper(void)
         DispatchMessageW(&msg);
     }
 }
+
