@@ -16,6 +16,8 @@
 #define ID_EXPERT 1003
 #define ID_RESTART 1004
 
+#define TIMER_ID 1
+
 int map[MAX_ROWS][MAX_COLS] = { 0 };
 int opened[MAX_ROWS][MAX_COLS] = { 0 };
 int flag[MAX_ROWS][MAX_COLS] = { 0 };
@@ -28,13 +30,48 @@ int gameOver = 0;
 int gameWon = 0;
 int boardStarted = 0;
 
+// 시간 측정 변수
+DWORD startTick = 0;
+int elapsedSeconds = 0;
+int timerStarted = 0;
+
 void InitBoard(void);
 void OpenCell(int row, int col);
 void CheckWin(void);
 void ResizeGameWindow(HWND hWnd);
+void ResetGameTimer(HWND hWnd);
+void StopGameTimer(HWND hWnd);
 
 LRESULT CALLBACK MinesweeperWndProc(
     HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+
+// 시간 초기화
+void ResetGameTimer(HWND hWnd)
+{
+    if (timerStarted == 1)
+    {
+        KillTimer(hWnd, TIMER_ID);
+    }
+
+    startTick = 0;
+    elapsedSeconds = 0;
+    timerStarted = 0;
+}
+
+
+// 시간 측정 종료
+void StopGameTimer(HWND hWnd)
+{
+    if (timerStarted == 1)
+    {
+        elapsedSeconds = (int)((GetTickCount() - startTick) / 1000);
+
+        KillTimer(hWnd, TIMER_ID);
+
+        timerStarted = 0;
+    }
+}
 
 
 // 게임판 초기화
@@ -188,17 +225,10 @@ void ResizeGameWindow(HWND hWnd)
     clientWidth = cols * CELL_SIZE + 60;
     clientHeight = rows * CELL_SIZE + 120;
 
-    // 버튼이 들어갈 최소 너비 확보
     if (clientWidth < 450)
         clientWidth = 450;
 
-    SetRect(
-        &rect,
-        0,
-        0,
-        clientWidth,
-        clientHeight
-    );
+    SetRect(&rect, 0, 0, clientWidth, clientHeight);
 
     style = (DWORD)GetWindowLongPtrW(hWnd, GWL_STYLE);
 
@@ -226,7 +256,6 @@ LRESULT CALLBACK MinesweeperWndProc(
     {
     case WM_CREATE:
 
-        // 초급 버튼
         CreateWindowW(
             L"BUTTON", L"초급",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
@@ -235,7 +264,6 @@ LRESULT CALLBACK MinesweeperWndProc(
             GetModuleHandleW(NULL), NULL
         );
 
-        // 중급 버튼
         CreateWindowW(
             L"BUTTON", L"중급",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
@@ -244,7 +272,6 @@ LRESULT CALLBACK MinesweeperWndProc(
             GetModuleHandleW(NULL), NULL
         );
 
-        // 고급 버튼
         CreateWindowW(
             L"BUTTON", L"고급",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
@@ -253,7 +280,6 @@ LRESULT CALLBACK MinesweeperWndProc(
             GetModuleHandleW(NULL), NULL
         );
 
-        // 다시 시작 버튼
         CreateWindowW(
             L"BUTTON", L"다시 시작",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
@@ -276,6 +302,7 @@ LRESULT CALLBACK MinesweeperWndProc(
 
             boardStarted = 1;
 
+            ResetGameTimer(hWnd);
             InitBoard();
             ResizeGameWindow(hWnd);
             InvalidateRect(hWnd, NULL, TRUE);
@@ -290,6 +317,7 @@ LRESULT CALLBACK MinesweeperWndProc(
 
             boardStarted = 1;
 
+            ResetGameTimer(hWnd);
             InitBoard();
             ResizeGameWindow(hWnd);
             InvalidateRect(hWnd, NULL, TRUE);
@@ -304,6 +332,7 @@ LRESULT CALLBACK MinesweeperWndProc(
 
             boardStarted = 1;
 
+            ResetGameTimer(hWnd);
             InitBoard();
             ResizeGameWindow(hWnd);
             InvalidateRect(hWnd, NULL, TRUE);
@@ -314,9 +343,20 @@ LRESULT CALLBACK MinesweeperWndProc(
         {
             if (boardStarted == 1)
             {
+                ResetGameTimer(hWnd);
                 InitBoard();
                 InvalidateRect(hWnd, NULL, TRUE);
             }
+        }
+
+        break;
+
+
+    case WM_TIMER:
+
+        if (wParam == TIMER_ID && timerStarted == 1)
+        {
+            InvalidateRect(hWnd, NULL, TRUE);
         }
 
         break;
@@ -328,19 +368,44 @@ LRESULT CALLBACK MinesweeperWndProc(
         HDC hdc;
         HBRUSH brush;
         RECT rect;
-        WCHAR text[10];
+        WCHAR text[30];
+
+        int displaySeconds;
+        int minutes;
+        int seconds;
 
         hdc = BeginPaint(hWnd, &ps);
 
         SetBkMode(hdc, TRANSPARENT);
 
+        // 시간 표시
+        displaySeconds = elapsedSeconds;
+
+        if (timerStarted == 1)
+        {
+            displaySeconds =
+                (int)((GetTickCount() - startTick) / 1000);
+        }
+
+        minutes = displaySeconds / 60;
+        seconds = displaySeconds % 60;
+
+        SetTextColor(hdc, RGB(0, 0, 0));
+
+        wsprintfW(
+            text,
+            L"시간: %02d:%02d",
+            minutes,
+            seconds
+        );
+
+        TextOutW(hdc, 30, 60, text, lstrlenW(text));
+
         // 난이도 선택 전 안내
         if (boardStarted == 0)
         {
-            SetTextColor(hdc, RGB(0, 0, 0));
-
             TextOutW(
-                hdc, 30, 80,
+                hdc, 30, 100,
                 L"난이도를 선택하세요.",
                 11
             );
@@ -353,12 +418,12 @@ LRESULT CALLBACK MinesweeperWndProc(
                 if (gameWon == 1)
                 {
                     SetTextColor(hdc, RGB(0, 150, 0));
-                    TextOutW(hdc, 390, 25, L"GAME CLEAR!", 11);
+                    TextOutW(hdc, 180, 60, L"GAME CLEAR!", 11);
                 }
                 else
                 {
                     SetTextColor(hdc, RGB(200, 0, 0));
-                    TextOutW(hdc, 390, 25, L"GAME OVER", 9);
+                    TextOutW(hdc, 180, 60, L"GAME OVER", 9);
                 }
             }
 
@@ -465,10 +530,25 @@ LRESULT CALLBACK MinesweeperWndProc(
             col = (x - BOARD_X) / CELL_SIZE;
             row = (y - BOARD_Y) / CELL_SIZE;
 
+            // 첫 번째 유효한 칸 클릭 시 시간 시작
+            if (timerStarted == 0 &&
+                opened[row][col] == 0 &&
+                flag[row][col] == 0)
+            {
+                startTick = GetTickCount();
+                timerStarted = 1;
+
+                SetTimer(hWnd, TIMER_ID, 1000, NULL);
+            }
+
             OpenCell(row, col);
 
             if (gameOver == 0)
                 CheckWin();
+
+            // 승리 또는 패배 시 시간 정지
+            if (gameOver == 1)
+                StopGameTimer(hWnd);
 
             InvalidateRect(hWnd, NULL, TRUE);
         }
@@ -511,8 +591,12 @@ LRESULT CALLBACK MinesweeperWndProc(
 
 
     case WM_DESTROY:
+
+        KillTimer(hWnd, TIMER_ID);
         PostQuitMessage(0);
+
         break;
+
 
     default:
         return DefWindowProcW(hWnd, message, wParam, lParam);
@@ -534,10 +618,8 @@ void Minesweeper(void)
 
     hInstance = GetModuleHandleW(NULL);
 
-    // 난수 초기화
     srand((unsigned int)time(NULL));
 
-    // 게임판은 난이도 선택 후 생성
     rows = 0;
     cols = 0;
     mineCount = 0;
@@ -546,7 +628,8 @@ void Minesweeper(void)
     gameOver = 0;
     gameWon = 0;
 
-    // 윈도우 클래스 설정
+    ResetGameTimer(NULL);
+
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = MinesweeperWndProc;
     wc.cbClsExtra = 0;
@@ -558,14 +641,12 @@ void Minesweeper(void)
     wc.lpszMenuName = NULL;
     wc.lpszClassName = className;
 
-    // 윈도우 클래스 등록
     if (!RegisterClassW(&wc))
     {
         if (GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
             return;
     }
 
-    // 게임 창 생성
     hWnd = CreateWindowW(
         className,
         L"Minesweeper",
@@ -586,7 +667,6 @@ void Minesweeper(void)
     ShowWindow(hWnd, SW_SHOW);
     UpdateWindow(hWnd);
 
-    // 메시지 처리
     while (GetMessageW(&msg, NULL, 0, 0) > 0)
     {
         TranslateMessage(&msg);
