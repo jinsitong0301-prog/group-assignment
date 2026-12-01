@@ -39,7 +39,9 @@ void InitBoard(void);
 void OpenCell(int row, int col);
 void CheckWin(void);
 void ResizeGameWindow(HWND hWnd);
-void ResetGameTimer(HWND hWnd);
+startTick = 0;
+elapsedSeconds = 0;
+timerStarted = 0;
 void StopGameTimer(HWND hWnd);
 
 LRESULT CALLBACK MinesweeperWndProc(
