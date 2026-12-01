@@ -45,6 +45,9 @@ static void sn_draw_score(void) {
     snake_set_color(14);
     snake_gotoxy(SN_OX, 1);
     printf("SCORE: %d   ", sn_score);
+    snake_set_color(10);
+    snake_gotoxy(SN_OX, 0);
+    printf("BEST: %d   ", sn_best);
 }
 // 벽 그리기
 static void sn_draw_wall(void) {
@@ -259,9 +262,6 @@ static int sn_play(Difficulty diff) {
     snake_set_color(7);// 원래 색으로
     snake_gotoxy(35, cy + 1);
     printf(" SCORE: %d ", sn_score);
-    snake_set_color(9);
-    snake_gotoxy(33, cy + 1);
-    printf(" BEST: %d ", sn_best);
 
     int sel2=0;   // 현재 선택된 메뉴 번호, 처음은 0(첫번째)
 
