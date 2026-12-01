@@ -43,10 +43,10 @@ static void sn_put(int cx, int cy, const char *s) {
 // 점수 표시
 static void sn_draw_score(void) {
     snake_set_color(14);
-    snake_gotoxy(SN_OX, 1);
+    snake_gotoxy(SN_OX, 2);
     printf("SCORE: %d   ", sn_score);
-    snake_set_color(10);
-    snake_gotoxy(SN_OX, 0);
+    snake_set_color(12);
+    snake_gotoxy(SN_OX, 1);
     printf("BEST: %d   ", sn_best);
 }
 // 벽 그리기
