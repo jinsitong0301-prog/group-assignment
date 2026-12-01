@@ -6,6 +6,50 @@
 #include <stdlib.h>
 #include <time.h>
 
+// 최고점수 불러오기 
+static int load_high_score()
+{
+    FILE *fp = fopen("tetris_highscore.txt", "r"); // 파일을 열어 점수를 읽어보기
+
+    if (fp == NULL) // 파일이 존재하는지 확인
+    {
+        fp = fopen("tetris_highscore.txt", "w"); // 파일을 작성
+
+        if (fp == NULL)
+        {
+            return 0;
+        }
+
+        fprintf(fp, "0"); // 초기 점수를 0으로 기록
+        fclose(fp);
+
+        return 0;
+    }
+
+    int high_score = 0; // 데이터가 없는 경우 기본 점수
+
+    fscanf(fp, "%d", &high_score); // 파일에서 점수 읽기
+
+    fclose(fp);
+
+    return high_score;
+}
+
+// 최고점수 저장
+static void save_high_score(int high_score)
+{
+    FILE *fp = fopen("tetris_highscore.txt", "w");
+
+    if (fp == NULL)
+    {
+        return;
+    }
+
+    fprintf(fp, "%d", high_score);
+
+    fclose(fp);
+}
+
 // 충돌 검사 기능
 int can_move_tetris(
     int board[20][10],
@@ -35,7 +79,68 @@ int can_move_tetris(
     return 1;
 }
 
-void generate_piece(int piece[4][4]); // 함수 선언
+// Create a random Tetris blocks (Tetrominoes)
+void generate_piece(int piece[4][4]) {
+    int shapes[7][4][4] = {
+        // I
+        {
+            {1, 1, 1, 1},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0}
+        },
+        // O
+        {
+            {2, 2, 0, 0},
+            {2, 2, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // T
+        {
+            {0, 3, 0, 0},
+            {3, 3, 3, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // S
+        {
+            {0, 4, 4, 0},
+            {4, 4, 0, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // Z
+        {
+            {5, 5, 0, 0},
+            {0, 5, 5, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // J
+        {
+            {0, 0, 6, 0},
+            {6, 6, 6, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        },
+        // L
+        {
+            {7, 0, 0, 0},
+            {7, 7, 7, 0},
+            {0, 0, 0, 0},
+            {0, 0, 0, 0},
+        }
+    };
+
+    int type = rand() % 7;
+
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            piece[y][x] = shapes[type][y][x];
+        }
+    }
+}
 
 // Rotate block clockwise
 void rotate_piece(int current[4][4], int rotated[4][4]) {
@@ -124,6 +229,16 @@ do {
     int current[4][4] = {0};
     int next[4][4] = {0};
 
+    int hold_piece[4][4] = {0};
+    int hold_used = 0; // Hold 기능 사용 여부
+    int hold_empty = 1; // Hold 비어 있는지 여부
+
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+                hold_piece[i][j] = 0; // 각각의 새로운 게임이 빈 홀드 박스로 시작되는지 확인하고 이전 게임의 블록을 유지하지 않음
+        }
+    }
+
     generate_piece(current);
     generate_piece(next);
 
@@ -132,7 +247,7 @@ do {
 
     int score = 0;
     int level = 1;
-    int high_score = 0;
+    int high_score = load_high_score(); // 파일에 저장된 최고 점수를 불러옴
 
     // Random Seed
     srand((unsigned int)time(NULL));
@@ -151,6 +266,7 @@ do {
         cur_x,
         cur_y,
         next,
+        hold_piece,
         score,
         level,
         high_score,
@@ -192,6 +308,58 @@ do {
 
                         }
                     }
+                }
+            }
+            // Hold Block (C)
+            else if (key == 'c' || key == 'C')
+            {
+                if (hold_used == 0) {
+                    int temp[4][4]; // 블록을 변경하기 전에 현재 블록을 임시로 저장
+
+                    // Copy current into temp
+                    for (int i = 0; i < 4; i++) {
+                        for (int j = 0; j < 4; j++) {
+                            temp[i][j] = current[i][j];
+                        }
+                    }
+
+                    // If hold is empty
+                    if (hold_empty == 1) {                    
+                        // 현재 블록을 hold에 저장
+                        for (int i = 0; i < 4; i++) {                        
+                            for (int j = 0; j < 4; j++) {
+                                hold_piece[i][j] = current[i][j];
+                            }
+                        }
+
+                        hold_empty = 0; // 저장한 후 Hold 셀에 이미 블록이 포함되어 있음을 알림
+
+                        // Current becomes next
+                        for (int i = 0; i < 4; i++) {
+                            for (int j = 0; j < 4; j++) {                       
+                                current[i][j] = next[i][j];
+                            }
+                        }
+                                    
+                        // Generate new next piece
+                        generate_piece(next);
+                    }
+                    else { // Hold에 이미 블록이 포함되어 있는 경우
+                        // Swap current and hold
+                        for (int i = 0; i < 4; i++) {
+                            for (int j = 0; j < 4; j++) {   
+                                current[i][j] = hold_piece[i][j]; // 현재 블록을 Hold에 저장된 블록으로 교체
+                                hold_piece[i][j] = temp[i][j]; // Hold에 임시로 저장된 블록을 현재 블록으로 교체
+                            }
+                        }
+                    }
+                
+                    // Hold 후 블록 위치 재설정
+                    cur_x = 3;
+                    cur_y = 0; // Hold 이후의 블록은 시작 위치로 복귀
+
+                    //  블록을 교환한 후 Hold_used가 1로 설정
+                    hold_used = 1;
                 }
             }
             //Exit Game
@@ -255,6 +423,9 @@ do {
                 cur_x = 3;
                 cur_y = 0;
 
+                // 블록이 내려진 후 다시 hold를 허용
+                hold_used = 0;
+
                 // Check Game Over
                 if (!can_move_tetris(board, current, cur_x, cur_y, 0, 0)) { // 새 블록이 시작 위치에 나타날 수 있는지 확인
                     game_over = 1;
@@ -276,73 +447,12 @@ do {
         if (score > high_score) {
             high_score = score;
             new_record = 1;
+
+            save_high_score(high_score); // 새로운 최고 점수를 파일에 저장
         }
 
         restart = show_game_over(score, high_score, new_record);
     }
 } while (restart);    
 }
-}
-
-// Create a random Tetris blocks (Tetrominoes)
-void generate_piece(int piece[4][4]) {
-    int shapes[7][4][4] = {
-        // I
-        {
-            {1, 1, 1, 1},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0}
-        },
-        // O
-        {
-            {2, 2, 0, 0},
-            {2, 2, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // T
-        {
-            {0, 3, 0, 0},
-            {3, 3, 3, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // S
-        {
-            {0, 4, 4, 0},
-            {4, 4, 0, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // Z
-        {
-            {5, 5, 0, 0},
-            {0, 5, 5, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // J
-        {
-            {0, 0, 6, 0},
-            {6, 6, 6, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        },
-        // L
-        {
-            {7, 0, 0, 0},
-            {7, 7, 7, 0},
-            {0, 0, 0, 0},
-            {0, 0, 0, 0},
-        }
-    };
-
-    int type = rand() % 7;
-
-    for (int y = 0; y < 4; y++) {
-        for (int x = 0; x < 4; x++) {
-            piece[y][x] = shapes[type][y][x];
-        }
-    }
 }

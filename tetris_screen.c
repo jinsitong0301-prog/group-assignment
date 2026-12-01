@@ -139,6 +139,7 @@ void draw_game_screen(
     const int current[4][4],
     int cur_x, int cur_y,
     const int next[4][4],
+    int hold_piece[4][4], // Hold piece
     int score,
     int level,
     int high_score,
@@ -199,67 +200,60 @@ for (int y = 0; y < 4; y++) {
     for (int x = 0; x < 4; x++) {
         int value = next[y][x];
 
-        draw_cell(sx + x * 2,
-                  4+y,
-                  value);
+        draw_cell(sx + x * 2, 4 + y, value);
     }
 }
 
+// hold block
+gotoxy(sx, 8);
+printf("HOLD BLOCK");
+
+for (int y = 0; y < 4; y++)
+{
+    for (int x = 0; x < 4; x++)
+    {
+        int value = hold_piece[y][x];
+        draw_cell(sx + x * 2, 11 + y, value);
+    }
+}
 
 // SCORE
-gotoxy(sx, 10);
+gotoxy(sx, 14);
 set_color(11);
 printf("SCORE");
 set_color(7);
 
-gotoxy(sx, 11);
+gotoxy(sx, 15);
 printf("%-10d", score);
 
 // LEVEL
-gotoxy(sx, 13);
+gotoxy(sx, 17);
 set_color(11);
 printf("LEVEL");
 set_color(7);
 
-gotoxy(sx, 14);
+gotoxy(sx, 18);
 printf("%-10d", level);
 
 // HIGH SCORE
-gotoxy(sx, 16);
+gotoxy(sx, 20);
 set_color(14);
 printf("HIGH SCORE");
 set_color(7);
 
-gotoxy(sx, 17);
+gotoxy(sx, 21);
 printf("%-10d", high_score);
 
 // DIFFICULTY
-gotoxy(sx, 19);
+gotoxy(sx, 23);
 set_color(11);
 printf("DIFFICULTY");
 set_color(7);
 
-gotoxy(sx, 20);
+gotoxy(sx, 24);
 printf("%-10s", difficulty_name(diff));
 
 // CONTROL GUIDE
-gotoxy(sx, 22);
-set_color(14);
-printf("CONTROLS");
-set_color(7);
-
-gotoxy(sx, 23);
-printf("Left : Move Left");
-
-gotoxy(sx, 24);
-printf("Right : Move Right");
-
-gotoxy(sx, 25);
-printf("Up    : Rolate Right");
-
-gotoxy(sx, 26);
-printf("Down  : Soft Drop");
-
 set_color(7);
 }
 
