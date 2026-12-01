@@ -17,6 +17,7 @@ void draw_game_screen(
     const int current[4][4],
     int cur_x, int cur_y,
     const int next[4][4],
+    int hold_piece[4][4], // Hold piece
     int score, 
     int level,
     int high_score,
