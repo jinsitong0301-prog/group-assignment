@@ -4,25 +4,40 @@
 #include <time.h>
 #include "Minesweeper.h"
 
-#define SIZE 8
-#define MINE_COUNT 10
-#define ID_RESTART 1001
+#define MAX_ROWS 16
+#define MAX_COLS 30
+#define CELL_SIZE 30
 
-int opened[SIZE][SIZE] = { 0 };
-int map[SIZE][SIZE] = { 0 };
-int flag[SIZE][SIZE] = { 0 };
+#define BOARD_X 30
+#define BOARD_Y 80
+
+#define ID_BEGINNER 1001
+#define ID_INTERMEDIATE 1002
+#define ID_EXPERT 1003
+#define ID_RESTART 1004
+
+int map[MAX_ROWS][MAX_COLS] = { 0 };
+int opened[MAX_ROWS][MAX_COLS] = { 0 };
+int flag[MAX_ROWS][MAX_COLS] = { 0 };
+
+int rows = 0;
+int cols = 0;
+int mineCount = 0;
 
 int gameOver = 0;
 int gameWon = 0;
+int boardStarted = 0;
 
 void InitBoard(void);
 void OpenCell(int row, int col);
 void CheckWin(void);
+void ResizeGameWindow(HWND hWnd);
 
-LRESULT CALLBACK MinesweeperWndProc(HWND, UINT, WPARAM, LPARAM);
+LRESULT CALLBACK MinesweeperWndProc(
+    HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 
-// 게임판 초기화 및 지뢰 배치
+// 게임판 초기화
 void InitBoard(void)
 {
     int i, j;
@@ -30,9 +45,9 @@ void InitBoard(void)
     int nr, nc;
     int count;
 
-    for (i = 0; i < SIZE; i++)
+    for (i = 0; i < MAX_ROWS; i++)
     {
-        for (j = 0; j < SIZE; j++)
+        for (j = 0; j < MAX_COLS; j++)
         {
             map[i][j] = 0;
             opened[i][j] = 0;
@@ -43,13 +58,13 @@ void InitBoard(void)
     gameOver = 0;
     gameWon = 0;
 
-    // 지뢰 10개 무작위 배치
+    // 지뢰 배치
     count = 0;
 
-    while (count < MINE_COUNT)
+    while (count < mineCount)
     {
-        i = rand() % SIZE;
-        j = rand() % SIZE;
+        i = rand() % rows;
+        j = rand() % cols;
 
         if (map[i][j] != -1)
         {
@@ -59,9 +74,9 @@ void InitBoard(void)
     }
 
     // 주변 지뢰 개수 계산
-    for (i = 0; i < SIZE; i++)
+    for (i = 0; i < rows; i++)
     {
-        for (j = 0; j < SIZE; j++)
+        for (j = 0; j < cols; j++)
         {
             if (map[i][j] == -1)
                 continue;
@@ -75,8 +90,8 @@ void InitBoard(void)
                     nr = i + r;
                     nc = j + c;
 
-                    if (nr >= 0 && nr < SIZE &&
-                        nc >= 0 && nc < SIZE)
+                    if (nr >= 0 && nr < rows &&
+                        nc >= 0 && nc < cols)
                     {
                         if (map[nr][nc] == -1)
                             count++;
@@ -96,8 +111,8 @@ void OpenCell(int row, int col)
     int r, c;
     int nr, nc;
 
-    if (row < 0 || row >= SIZE ||
-        col < 0 || col >= SIZE)
+    if (row < 0 || row >= rows ||
+        col < 0 || col >= cols)
         return;
 
     if (opened[row][col] == 1 || flag[row][col] == 1)
@@ -127,8 +142,8 @@ void OpenCell(int row, int col)
                 nr = row + r;
                 nc = col + c;
 
-                if (nr >= 0 && nr < SIZE &&
-                    nc >= 0 && nc < SIZE)
+                if (nr >= 0 && nr < rows &&
+                    nc >= 0 && nc < cols)
                 {
                     OpenCell(nr, nc);
                 }
@@ -144,20 +159,60 @@ void CheckWin(void)
     int i, j;
     int openedCount = 0;
 
-    for (i = 0; i < SIZE; i++)
+    for (i = 0; i < rows; i++)
     {
-        for (j = 0; j < SIZE; j++)
+        for (j = 0; j < cols; j++)
         {
             if (opened[i][j] == 1 && map[i][j] != -1)
                 openedCount++;
         }
     }
 
-    if (openedCount == SIZE * SIZE - MINE_COUNT)
+    if (openedCount == rows * cols - mineCount)
     {
         gameOver = 1;
         gameWon = 1;
     }
+}
+
+
+// 난이도에 따라 창 크기 변경
+void ResizeGameWindow(HWND hWnd)
+{
+    RECT rect;
+    DWORD style;
+
+    int clientWidth;
+    int clientHeight;
+
+    clientWidth = cols * CELL_SIZE + 60;
+    clientHeight = rows * CELL_SIZE + 120;
+
+    // 버튼이 들어갈 최소 너비 확보
+    if (clientWidth < 450)
+        clientWidth = 450;
+
+    SetRect(
+        &rect,
+        0,
+        0,
+        clientWidth,
+        clientHeight
+    );
+
+    style = (DWORD)GetWindowLongPtrW(hWnd, GWL_STYLE);
+
+    AdjustWindowRect(&rect, style, FALSE);
+
+    SetWindowPos(
+        hWnd,
+        NULL,
+        0,
+        0,
+        rect.right - rect.left,
+        rect.bottom - rect.top,
+        SWP_NOMOVE | SWP_NOZORDER
+    );
 }
 
 
@@ -171,18 +226,98 @@ LRESULT CALLBACK MinesweeperWndProc(
     {
     case WM_CREATE:
 
-        // 다시 시작 버튼 생성
+        // 초급 버튼
         CreateWindowW(
-            L"BUTTON",
-            L"다시 시작",
+            L"BUTTON", L"초급",
             WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-            50, 390,
-            100, 30,
-            hWnd,
-            (HMENU)(INT_PTR)ID_RESTART,
-            GetModuleHandleW(NULL),
-            NULL
+            30, 20, 70, 30,
+            hWnd, (HMENU)(INT_PTR)ID_BEGINNER,
+            GetModuleHandleW(NULL), NULL
         );
+
+        // 중급 버튼
+        CreateWindowW(
+            L"BUTTON", L"중급",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            110, 20, 70, 30,
+            hWnd, (HMENU)(INT_PTR)ID_INTERMEDIATE,
+            GetModuleHandleW(NULL), NULL
+        );
+
+        // 고급 버튼
+        CreateWindowW(
+            L"BUTTON", L"고급",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            190, 20, 70, 30,
+            hWnd, (HMENU)(INT_PTR)ID_EXPERT,
+            GetModuleHandleW(NULL), NULL
+        );
+
+        // 다시 시작 버튼
+        CreateWindowW(
+            L"BUTTON", L"다시 시작",
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            280, 20, 90, 30,
+            hWnd, (HMENU)(INT_PTR)ID_RESTART,
+            GetModuleHandleW(NULL), NULL
+        );
+
+        break;
+
+
+    case WM_COMMAND:
+
+        // 초급 선택
+        if (LOWORD(wParam) == ID_BEGINNER)
+        {
+            rows = 9;
+            cols = 9;
+            mineCount = 10;
+
+            boardStarted = 1;
+
+            InitBoard();
+            ResizeGameWindow(hWnd);
+            InvalidateRect(hWnd, NULL, TRUE);
+        }
+
+        // 중급 선택
+        else if (LOWORD(wParam) == ID_INTERMEDIATE)
+        {
+            rows = 16;
+            cols = 16;
+            mineCount = 40;
+
+            boardStarted = 1;
+
+            InitBoard();
+            ResizeGameWindow(hWnd);
+            InvalidateRect(hWnd, NULL, TRUE);
+        }
+
+        // 고급 선택
+        else if (LOWORD(wParam) == ID_EXPERT)
+        {
+            rows = 16;
+            cols = 30;
+            mineCount = 99;
+
+            boardStarted = 1;
+
+            InitBoard();
+            ResizeGameWindow(hWnd);
+            InvalidateRect(hWnd, NULL, TRUE);
+        }
+
+        // 다시 시작
+        else if (LOWORD(wParam) == ID_RESTART)
+        {
+            if (boardStarted == 1)
+            {
+                InitBoard();
+                InvalidateRect(hWnd, NULL, TRUE);
+            }
+        }
 
         break;
 
@@ -199,88 +334,108 @@ LRESULT CALLBACK MinesweeperWndProc(
 
         SetBkMode(hdc, TRANSPARENT);
 
-        // 게임 결과 표시
-        if (gameOver == 1)
+        // 난이도 선택 전 안내
+        if (boardStarted == 0)
         {
-            if (gameWon == 1)
-            {
-                SetTextColor(hdc, RGB(0, 150, 0));
-                TextOutW(hdc, 50, 15, L"GAME CLEAR!", 11);
-            }
-            else
-            {
-                SetTextColor(hdc, RGB(200, 0, 0));
-                TextOutW(hdc, 50, 15, L"GAME OVER", 9);
-            }
+            SetTextColor(hdc, RGB(0, 0, 0));
+
+            TextOutW(
+                hdc, 30, 80,
+                L"난이도를 선택하세요.",
+                11
+            );
         }
-
-        for (i = 0; i < SIZE; i++)
+        else
         {
-            for (j = 0; j < SIZE; j++)
+            // 게임 결과 표시
+            if (gameOver == 1)
             {
-                rect.left = 50 + j * 40;
-                rect.top = 50 + i * 40;
-                rect.right = 90 + j * 40;
-                rect.bottom = 90 + i * 40;
-
-                // 칸 색상 설정
-                if (opened[i][j] == 1 ||
-                    (gameOver == 1 && gameWon == 0 && map[i][j] == -1))
+                if (gameWon == 1)
                 {
-                    if (map[i][j] == -1)
-                        brush = CreateSolidBrush(RGB(255, 100, 100));
-                    else
-                        brush = CreateSolidBrush(RGB(180, 180, 180));
+                    SetTextColor(hdc, RGB(0, 150, 0));
+                    TextOutW(hdc, 390, 25, L"GAME CLEAR!", 11);
                 }
                 else
                 {
-                    brush = CreateSolidBrush(RGB(240, 240, 240));
+                    SetTextColor(hdc, RGB(200, 0, 0));
+                    TextOutW(hdc, 390, 25, L"GAME OVER", 9);
                 }
+            }
 
-                FillRect(hdc, &rect, brush);
-                DeleteObject(brush);
-
-                FrameRect(
-                    hdc,
-                    &rect,
-                    (HBRUSH)GetStockObject(BLACK_BRUSH)
-                );
-
-                // 열린 칸 내용 표시
-                if (opened[i][j] == 1 ||
-                    (gameOver == 1 && gameWon == 0 && map[i][j] == -1))
+            // 게임판 출력
+            for (i = 0; i < rows; i++)
+            {
+                for (j = 0; j < cols; j++)
                 {
-                    if (map[i][j] == -1)
+                    rect.left = BOARD_X + j * CELL_SIZE;
+                    rect.top = BOARD_Y + i * CELL_SIZE;
+                    rect.right = rect.left + CELL_SIZE;
+                    rect.bottom = rect.top + CELL_SIZE;
+
+                    // 칸 색상
+                    if (opened[i][j] == 1 ||
+                        (gameOver == 1 &&
+                         gameWon == 0 &&
+                         map[i][j] == -1))
                     {
-                        lstrcpyW(text, L"*");
-                        SetTextColor(hdc, RGB(200, 0, 0));
+                        if (map[i][j] == -1)
+                            brush = CreateSolidBrush(RGB(255, 100, 100));
+                        else
+                            brush = CreateSolidBrush(RGB(180, 180, 180));
                     }
                     else
                     {
-                        wsprintfW(text, L"%d", map[i][j]);
-                        SetTextColor(hdc, RGB(0, 0, 200));
+                        brush = CreateSolidBrush(RGB(240, 240, 240));
                     }
 
-                    TextOutW(
-                        hdc,
-                        62 + j * 40,
-                        60 + i * 40,
-                        text,
-                        lstrlenW(text)
-                    );
-                }
-                // 깃발 표시
-                else if (flag[i][j] == 1)
-                {
-                    SetTextColor(hdc, RGB(200, 0, 0));
+                    FillRect(hdc, &rect, brush);
+                    DeleteObject(brush);
 
-                    TextOutW(
+                    FrameRect(
                         hdc,
-                        62 + j * 40,
-                        60 + i * 40,
-                        L"F",
-                        1
+                        &rect,
+                        (HBRUSH)GetStockObject(BLACK_BRUSH)
                     );
+
+                    // 열린 칸 내용 표시
+                    if (opened[i][j] == 1 ||
+                        (gameOver == 1 &&
+                         gameWon == 0 &&
+                         map[i][j] == -1))
+                    {
+                        if (map[i][j] == -1)
+                        {
+                            lstrcpyW(text, L"*");
+                            SetTextColor(hdc, RGB(200, 0, 0));
+                        }
+                        else
+                        {
+                            wsprintfW(text, L"%d", map[i][j]);
+                            SetTextColor(hdc, RGB(0, 0, 200));
+                        }
+
+                        TextOutW(
+                            hdc,
+                            rect.left + 10,
+                            rect.top + 7,
+                            text,
+                            lstrlenW(text)
+                        );
+                    }
+
+                    // 깃발 표시
+                    else if (flag[i][j] == 1)
+                    {
+                        SetTextColor(hdc, RGB(200, 0, 0));
+
+                        TextOutW(
+                            hdc,
+                            rect.left + 10,
+                            rect.top + 7,
+                            L"F",
+                            1
+                        );
+                    }
                 }
             }
         }
@@ -296,17 +451,19 @@ LRESULT CALLBACK MinesweeperWndProc(
         int x, y;
         int row, col;
 
-        if (gameOver == 1)
+        if (boardStarted == 0 || gameOver == 1)
             break;
 
         x = LOWORD(lParam);
         y = HIWORD(lParam);
 
-        if (x >= 50 && x < 370 &&
-            y >= 50 && y < 370)
+        if (x >= BOARD_X &&
+            x < BOARD_X + cols * CELL_SIZE &&
+            y >= BOARD_Y &&
+            y < BOARD_Y + rows * CELL_SIZE)
         {
-            col = (x - 50) / 40;
-            row = (y - 50) / 40;
+            col = (x - BOARD_X) / CELL_SIZE;
+            row = (y - BOARD_Y) / CELL_SIZE;
 
             OpenCell(row, col);
 
@@ -325,17 +482,19 @@ LRESULT CALLBACK MinesweeperWndProc(
         int x, y;
         int row, col;
 
-        if (gameOver == 1)
+        if (boardStarted == 0 || gameOver == 1)
             break;
 
         x = LOWORD(lParam);
         y = HIWORD(lParam);
 
-        if (x >= 50 && x < 370 &&
-            y >= 50 && y < 370)
+        if (x >= BOARD_X &&
+            x < BOARD_X + cols * CELL_SIZE &&
+            y >= BOARD_Y &&
+            y < BOARD_Y + rows * CELL_SIZE)
         {
-            col = (x - 50) / 40;
-            row = (y - 50) / 40;
+            col = (x - BOARD_X) / CELL_SIZE;
+            row = (y - BOARD_Y) / CELL_SIZE;
 
             if (opened[row][col] == 0)
             {
@@ -349,20 +508,6 @@ LRESULT CALLBACK MinesweeperWndProc(
         }
     }
     break;
-
-
-    // 다시 시작 버튼 클릭
-    case WM_COMMAND:
-
-        if (LOWORD(wParam) == ID_RESTART)
-        {
-            InitBoard();
-
-            // 게임 화면 새로 그리기
-            InvalidateRect(hWnd, NULL, TRUE);
-        }
-
-        break;
 
 
     case WM_DESTROY:
@@ -392,8 +537,14 @@ void Minesweeper(void)
     // 난수 초기화
     srand((unsigned int)time(NULL));
 
-    // 게임판 초기화
-    InitBoard();
+    // 게임판은 난이도 선택 후 생성
+    rows = 0;
+    cols = 0;
+    mineCount = 0;
+
+    boardStarted = 0;
+    gameOver = 0;
+    gameWon = 0;
 
     // 윈도우 클래스 설정
     wc.style = CS_HREDRAW | CS_VREDRAW;
@@ -421,8 +572,8 @@ void Minesweeper(void)
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,
         CW_USEDEFAULT,
-        430,
-        500,
+        480,
+        250,
         NULL,
         NULL,
         hInstance,
@@ -442,4 +593,3 @@ void Minesweeper(void)
         DispatchMessageW(&msg);
     }
 }
-
