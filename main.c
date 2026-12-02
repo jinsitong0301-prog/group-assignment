@@ -7,7 +7,6 @@
 #include <conio.h>
 #include "snake.h"
 #define MENU_count 5
-#define STAR_count 22
 
 static void draw_menu(int sel) {
     const char* items[MENU_count] = { "TETRIS","SNAKE GAME","2048 GAME","MINESWEEPER","EXIT" };
@@ -18,12 +17,7 @@ static void draw_menu(int sel) {
     const int bright[MENU_count] = { 11,10,14,12,7 };
     const int dark[MENU_count] = { 3,2,6,4,8 };
     //게임별 색: 선택된 항목은 밝은 색, 나머지는 같은 계열의 어두운 색
-    const int stars[STAR_count][4] = {
-        { 5,3,'*',14 },{ 12,5,'+',11 },{ 8,8,'.',8 },{ 18,4,'.',7 },{ 16,12,'*',13 },{ 6,15,'+',10 },
-        { 13,19,'.',8 },{ 19,22,'*',12 },{ 7,24,'+',9 },{ 15,26,'.',7 },{ 4,11,'.',7 },
-        { 62,3,'+',13 },{ 70,5,'*',11 },{ 74,9,'.',8 },{ 65,8,'.',7 },{ 60,13,'*',14 },{ 72,15,'+',12 },
-        { 66,18,'.',8 },{ 75,21,'*',10 },{ 61,23,'+',9 },{ 69,25,'.',7 },{ 76,12,'.',7 } };
-    //별 장식: {x, y, 문자, 색}
+    
     const int rainbow[10] = { 12,6,14,10,11,9,13,12,6,14 };
     //COLLECTION 글자마다 다른 색
 
@@ -39,13 +33,6 @@ static void draw_menu(int sel) {
     for (int i = 0;i < 76;i++) printf("=");
     printf("+");
     //화면 전체 테두리(회색)
-
-    for (int i = 0;i < STAR_count;i++) {
-        set_color(stars[i][3]);
-        gotoxy(stars[i][0], stars[i][1]);
-        printf("%c", stars[i][2]);
-    }
-    //별 장식 출력
 
     set_color(14);
     gotoxy(27, 3); printf("  ___    _    __  __  ___ ");
