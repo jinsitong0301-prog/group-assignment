@@ -11,7 +11,7 @@ void screen_console(void) {
     SetConsoleCursorInfo(GetStdHandle(STD_OUTPUT_HANDLE), &ci);
     //GetStdHandle(STD_OUTPUT_HANDLE):지금 이 콘솔 창
     //SetConsoleCursorInfo:콘솔 커서 정보 설정
-    system("mode con cols=80 lines=30");   // 콘솔 창 크기 설정
+    system("mode con cols=80 lines=36");   // 콘솔 창 크기 설정
 }
 
 void gotoxy(int x, int y) {
@@ -227,33 +227,43 @@ gotoxy(sx, 15);
 printf("%-10d", score);
 
 // LEVEL
-gotoxy(sx, 17);
-set_color(11);
-printf("LEVEL");
-set_color(7);
-
-gotoxy(sx, 18);
-printf("%-10d", level);
 
 // HIGH SCORE
-gotoxy(sx, 20);
+gotoxy(sx, 17);
 set_color(14);
 printf("HIGH SCORE");
 set_color(7);
 
-gotoxy(sx, 21);
+gotoxy(sx, 18);
 printf("%-10d", high_score);
 
 // DIFFICULTY
-gotoxy(sx, 23);
+gotoxy(sx, 20);
 set_color(11);
 printf("DIFFICULTY");
 set_color(7);
 
-gotoxy(sx, 24);
+gotoxy(sx, 21);
 printf("%-10s", difficulty_name(diff));
 
 // CONTROL GUIDE
+gotoxy(sx, 23);
+set_color(11);
+printf("CONTROLS");
+set_color(7);
+
+gotoxy(sx, 24);
+printf("LEFT/RIGHT: Move");
+
+gotoxy(sx, 25);
+printf("UP: Rotate/ DOWN: Soft Drop");
+
+gotoxy(sx, 26);
+printf("C         : Hold");
+
+gotoxy(sx, 27);
+printf("ESC       : EXIT");
+
 set_color(7);
 }
 
